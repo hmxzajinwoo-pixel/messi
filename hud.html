@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS // HUD SYSTEM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap');
+
+:root {
+  --cyan: #00f5ff;
+  --cyan-dim: #007a8a;
+  --cyan-dark: #002a30;
+  --orange: #ff6a00;
+  --orange-dim: #7a3200;
+  --red: #ff2244;
+  --green: #00ff88;
+  --green-dim: #005533;
+  --bg: #000810;
+  --panel: #010d14;
+  --border: #0a3040;
+  --border-glow: #00f5ff22;
+  --text: #a0e0f0;
+  --text-dim: #2a6070;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── SCANLINES ─── */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── TOP BAR ─── */
+.top-bar {
+  height: 36px;
+  background: linear-gradient(90deg, #000c14, #001824, #000c14);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 20px;
+  flex-shrink: 0;
+  position: relative;
+}
+.top-bar::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  animation: scan-line 4s linear infinite;
+}
+@keyframes scan-line {
+  0%   { opacity: 0.3; }
+  50%  { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+.logo {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--cyan);
+  letter-spacing: 4px;
+  text-shadow: 0 0 20px var(--cyan);
+}
+
+.top-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+}
+
+.status-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--green-dim);
+  color: var(--green);
+  font-size: 8px;
+  letter-spacing: 2px;
+  animation: pulse-pill 2s ease-in-out infinite;
+}
+@keyframes pulse-pill {
+  0%, 100% { box-shadow: 0 0 4px var(--green-dim); }
+  50%       { box-shadow: 0 0 12px var(--green), inset 0 0 6px rgba(0,255,136,0.1); }
+}
+
+.top-time {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 10px;
+  color: var(--cyan);
+  letter-spacing: 2px;
+}
+
+/* ─── MAIN GRID ─── */
+.main-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 220px 1fr 220px;
+  grid-template-rows: 1fr;
+  gap: 6px;
+  padding: 6px;
+  overflow: hidden;
+}
+
+/* ─── PANEL BASE ─── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,245,255,0.02) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+/* corner brackets */
+.panel .c { position: absolute; width: 10px; height: 10px; border-color: var(--cyan); border-style: solid; }
+.panel .c.tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.panel .c.tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.panel .c.bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.panel .c.br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.panel-header {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0,20,30,0.8);
+}
+.panel-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: var(--cyan);
+  text-shadow: 0 0 10px var(--cyan);
+}
+.panel-tag {
+  font-size: 7px;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ─── LEFT COLUMN ─── */
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* THREAT METER */
+.threat-panel { flex: 0 0 auto; }
+.threat-body { padding: 10px; }
+.threat-label { font-size: 7px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 6px; }
+.threat-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 36px;
+  font-weight: 900;
+  color: var(--cyan);
+  text-shadow: 0 0 30px var(--cyan), 0 0 60px rgba(0,245,255,0.3);
+  line-height: 1;
+  margin-bottom: 4px;
+  transition: color 0.5s;
+}
+.threat-bar-wrap {
+  width: 100%; height: 4px;
+  background: var(--cyan-dark);
+  border-radius: 2px;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.threat-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 2px;
+  transition: width 0.5s ease, background 0.5s;
+  box-shadow: 0 0 8px var(--cyan);
+}
+.threat-sub { font-size: 7px; color: var(--text-dim); letter-spacing: 1px; }
+
+/* SIGNAL PANEL */
+.signal-panel { flex: 0 0 auto; }
+.signal-body { padding: 10px; }
+.signal-wave { width: 100%; height: 60px; display: block; }
+
+/* RADAR PANEL */
+.radar-panel { flex: 1; }
+.radar-body { padding: 10px; display: flex; justify-content: center; align-items: center; flex-direction: column; height: calc(100% - 32px); }
+.radar-canvas { display: block; }
+
+/* METRICS PANEL */
+.metrics-panel { flex: 0 0 auto; }
+.metrics-body { padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.metric-item {
+  background: rgba(0,10,20,0.8);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+}
+.metric-lbl { font-size: 6px; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 2px; }
+.metric-val {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--cyan);
+  text-shadow: 0 0 10px var(--cyan);
+}
+.metric-val.warn { color: var(--orange); text-shadow: 0 0 10px var(--orange); }
+.metric-val.alert { color: var(--red); text-shadow: 0 0 10px var(--red); }
+.metric-unit { font-size: 7px; color: var(--text-dim); }
+
+/* ─── CENTER COLUMN ─── */
+.center-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* VIDEO PANEL */
+.video-panel { flex: 1; position: relative; }
+
+.video-screen {
+  width: 100%; height: 100%;
+  position: relative;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+video {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  display: block;
+  position: absolute; inset: 0;
+}
+
+/* Video HUD overlays */
+.v-hud {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Corner reticles */
+.reticle {
+  position: absolute;
+  width: 30px; height: 30px;
+}
+.reticle::before, .reticle::after {
+  content: '';
+  position: absolute;
+  border-color: var(--cyan);
+  border-style: solid;
+  width: 14px; height: 14px;
+}
+.reticle.tl { top: 12px; left: 12px; }
+.reticle.tl::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.reticle.tl::after  { top: 8px; left: 8px; border-width: 1px 0 0 1px; opacity:0.3; }
+.reticle.tr { top: 12px; right: 12px; }
+.reticle.tr::before { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.reticle.tr::after  { top: 8px; right: 8px; border-width: 1px 1px 0 0; opacity:0.3; }
+.reticle.bl { bottom: 80px; left: 12px; }
+.reticle.bl::before { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.reticle.bl::after  { bottom: 8px; left: 8px; border-width: 0 0 1px 1px; opacity:0.3; }
+.reticle.br { bottom: 80px; right: 12px; }
+.reticle.br::before { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+.reticle.br::after  { bottom: 8px; right: 8px; border-width: 0 1px 1px 0; opacity:0.3; }
+
+/* Center crosshair */
+.crosshair {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px; height: 40px;
+}
+.crosshair::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 0;
+  width: 100%; height: 1px;
+  background: rgba(0,245,255,0.4);
+  transform: translateY(-50%);
+}
+.crosshair::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 0;
+  height: 100%; width: 1px;
+  background: rgba(0,245,255,0.4);
+  transform: translateX(-50%);
+}
+.crosshair-dot {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+  animation: blink 1.5s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+/* scan line moving across video */
+.v-scanline {
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(0,245,255,0.6), transparent);
+  animation: v-scan 3s linear infinite;
+}
+@keyframes v-scan {
+  0%   { top: 0%; opacity: 1; }
+  90%  { opacity: 0.6; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* HUD data readouts on video */
+.v-readout {
+  position: absolute;
+  font-size: 8px;
+  color: var(--cyan);
+  letter-spacing: 1px;
+  text-shadow: 0 0 6px var(--cyan);
+}
+.v-readout.top-left  { top: 16px; left: 50px; }
+.v-readout.top-right { top: 16px; right: 50px; text-align: right; }
+.v-readout.bot-left  { bottom: 72px; left: 50px; }
+.v-readout.bot-right { bottom: 72px; right: 50px; text-align: right; }
+
+/* UPLOAD STATE */
+.upload-zone {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  background: rgba(0,4,10,0.95);
+  transition: background 0.3s;
+}
+.upload-zone:hover { background: rgba(0,10,20,0.9); }
+.upload-zone.hidden { display: none; }
+
+.upload-reticle {
+  width: 100px; height: 100px;
+  position: relative;
+  margin-bottom: 20px;
+  animation: rotate-slow 8s linear infinite;
+}
+@keyframes rotate-slow { to { transform: rotate(360deg); } }
+
+.upload-reticle::before, .upload-reticle::after {
+  content: '';
+  position: absolute;
+  border: 1px solid var(--cyan-dim);
+  border-radius: 50%;
+}
+.upload-reticle::before { inset: 0; }
+.upload-reticle::after  { inset: 14px; border-color: var(--border); }
+
+.upload-reticle-inner {
+  position: absolute; inset: 28px;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  box-shadow: 0 0 20px var(--cyan), inset 0 0 10px rgba(0,245,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.upload-arrow {
+  color: var(--cyan);
+  font-size: 20px;
+  text-shadow: 0 0 10px var(--cyan);
+  animation: arrow-pulse 1.5s ease-in-out infinite;
+}
+@keyframes arrow-pulse { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);} }
+
+.upload-title {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--cyan);
+  text-shadow: 0 0 15px var(--cyan);
+  margin-bottom: 6px;
+}
+.upload-sub {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+}
+.upload-btn {
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 3px;
+  padding: 7px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-shadow: 0 0 8px var(--cyan);
+  box-shadow: 0 0 10px rgba(0,245,255,0.1);
+}
+.upload-btn:hover {
+  background: rgba(0,245,255,0.1);
+  box-shadow: 0 0 20px rgba(0,245,255,0.3);
+}
+
+/* ─── PLAYBACK BAR ─── */
+.playback-bar {
+  flex: 0 0 56px;
+  background: rgba(0,8,16,0.95);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 12px;
+  position: relative;
+}
+.playback-bar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.4;
+}
+
+.pb-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--cyan);
+  width: 30px; height: 30px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.pb-btn:hover {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0,245,255,0.3);
+  background: rgba(0,245,255,0.05);
+}
+
+.seek-wrap { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.seek-label { font-size: 7px; color: var(--text-dim); letter-spacing: 2px; }
+.seek-bar {
+  -webkit-appearance: none;
+  width: 100%; height: 3px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+  border-radius: 2px;
+  position: relative;
+}
+.seek-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+.seek-track-fill {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 2px;
+  pointer-events: none;
+  height: 3px;
+}
+
+.vol-wrap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.vol-icon { font-size: 12px; color: var(--text-dim); cursor: pointer; }
+.vol-bar {
+  -webkit-appearance: none;
+  width: 60px; height: 2px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+  border-radius: 1px;
+}
+.vol-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--cyan-dim);
+  cursor: pointer;
+}
+
+.pb-time {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 9px;
+  color: var(--cyan);
+  letter-spacing: 1px;
+  min-width: 90px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.pb-live {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 7px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  flex-shrink: 0;
+}
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 6px var(--red);
+  animation: blink 1s ease-in-out infinite;
+}
+
+/* ─── RIGHT COLUMN ─── */
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* SPECTRUM */
+.spectrum-panel { flex: 0 0 auto; }
+.spectrum-body { padding: 8px; }
+.spectrum-canvas { display: block; width: 100%; }
+
+/* SYSTEM STATUS */
+.status-panel { flex: 0 0 auto; }
+.status-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 8px;
+}
+.status-key { color: var(--text-dim); letter-spacing: 1px; width: 40px; flex-shrink: 0; }
+.status-bar-wrap { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; position: relative; }
+.status-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 1s ease;
+}
+.status-val { font-family: 'Orbitron', sans-serif; font-size: 9px; width: 36px; text-align: right; }
+
+/* CIRCULAR GAUGES */
+.gauges-panel { flex: 0 0 auto; }
+.gauges-body { padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gauge-canvas { display: block; }
+.gauge-label { font-size: 7px; color: var(--text-dim); letter-spacing: 2px; }
+.gauge-value {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan);
+}
+
+/* CODE PANEL */
+.code-exec-panel { flex: 0 0 auto; }
+.code-exec-body {
+  padding: 0;
+  height: 160px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.code-exec-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,4,10,0.8);
+  flex-shrink: 0;
+}
+.code-exec-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+}
+.code-exec-filename {
+  font-size: 8px;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  flex: 1;
+}
+.code-exec-run-status {
+  font-size: 7px;
+  letter-spacing: 2px;
+  padding: 1px 6px;
+  border: 1px solid;
+}
+.code-exec-run-status.running {
+  color: var(--green);
+  border-color: var(--green-dim);
+  animation: pulse-pill 1s ease-in-out infinite;
+}
+.code-exec-run-status.idle {
+  color: var(--text-dim);
+  border-color: var(--border);
+}
+.code-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.code-output::-webkit-scrollbar { display: none; }
+.code-line-out {
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.5px;
+  white-space: pre;
+  opacity: 0;
+  animation: fadeIn 0.2s forwards;
+}
+.code-line-out.kw   { color: #569cd6; }
+.code-line-out.fn   { color: #dcdcaa; }
+.code-line-out.str  { color: #ce9178; }
+.code-line-out.num  { color: #b5cea8; }
+.code-line-out.cmt  { color: #3a6070; font-style: italic; }
+.code-line-out.out  { color: var(--green); }
+.code-line-out.err  { color: var(--red); }
+.code-line-out.dim  { color: var(--text-dim); }
+.code-line-out.cyan { color: var(--cyan); }
+.code-cursor {
+  display: inline-block;
+  width: 6px; height: 10px;
+  background: var(--cyan);
+  animation: blink-cur 0.7s step-end infinite;
+  vertical-align: text-bottom;
+  box-shadow: 0 0 6px var(--cyan);
+}
+@keyframes blink-cur { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+/* LOG PANEL */
+.log-panel { flex: 1; }
+.log-body { padding: 8px; height: calc(100% - 32px); overflow-y: auto; scrollbar-width: none; }
+.log-body::-webkit-scrollbar { display: none; }
+.log-line {
+  font-size: 7px;
+  letter-spacing: 1px;
+  line-height: 1.8;
+  color: var(--text-dim);
+  border-bottom: 1px solid rgba(10,48,64,0.4);
+  padding: 1px 0;
+  opacity: 0;
+  animation: fadeIn 0.3s forwards;
+}
+@keyframes fadeIn { to { opacity: 1; } }
+.log-line.ok   { color: var(--green); }
+.log-line.warn { color: var(--orange); }
+.log-line.err  { color: var(--red); }
+.log-line.info { color: var(--cyan); }
+
+/* ─── DRAG HIGHLIGHT ─── */
+.drag-over .upload-zone {
+  background: rgba(0,245,255,0.05);
+  border: 2px solid var(--cyan);
+}
+</style>
+</head>
+<body>
+
+
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div class="logo">NEXUS</div>
+  <div style="font-size:8px;color:var(--text-dim);letter-spacing:2px">// TACTICAL INTERFACE v4.7.1</div>
+  <div class="top-status">
+    <div class="status-pill">● ONLINE</div>
+    <span id="sysDate" style="font-size:8px;letter-spacing:1px"></span>
+    <div class="top-time" id="sysTime"></div>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="main-grid">
+
+  <!-- LEFT COL -->
+  <div class="left-col">
+
+    <!-- Threat Level -->
+    <div class="panel threat-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">THREAT</span>
+        <span class="panel-tag" id="threatTag">NOMINAL</span>
+      </div>
+      <div class="threat-body">
+        <div class="threat-label">LEVEL INDEX</div>
+        <div class="threat-value" id="threatVal">47</div>
+        <div class="threat-bar-wrap"><div class="threat-bar" id="threatBar" style="width:47%"></div></div>
+        <div class="threat-sub" id="threatSub">▲ MONITORING ACTIVE</div>
+      </div>
+    </div>
+
+    <!-- Signal Wave -->
+    <div class="panel signal-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">SIGNAL</span>
+        <span class="panel-tag">CH 4.7 GHz</span>
+      </div>
+      <div class="signal-body">
+        <canvas class="signal-wave" id="signalCanvas" height="60"></canvas>
+      </div>
+    </div>
+
+    <!-- Radar -->
+    <div class="panel radar-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">RADAR</span>
+        <span class="panel-tag" id="radarTag">360° SWEEP</span>
+      </div>
+      <div class="radar-body">
+        <canvas class="radar-canvas" id="radarCanvas" width="160" height="160"></canvas>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="panel metrics-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">METRICS</span>
+        <span class="panel-tag">LIVE</span>
+      </div>
+      <div class="metrics-body">
+        <div class="metric-item">
+          <div class="metric-lbl">ARM</div>
+          <div class="metric-val" id="m1">87</div>
+          <div class="metric-unit">NODE/s</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-lbl">LOQ</div>
+          <div class="metric-val warn" id="m2">64</div>
+          <div class="metric-unit">LOG/ms</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-lbl">COS</div>
+          <div class="metric-val" id="m3">91</div>
+          <div class="metric-unit">SYNC</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-lbl">DIF</div>
+          <div class="metric-val alert" id="m4">0.34</div>
+          <div class="metric-unit">ΔV/ms</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CENTER COL -->
+  <div class="center-col">
+
+    <!-- Video Panel -->
+    <div class="panel video-panel" id="videoPanel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+
+      <div class="video-screen" id="videoScreen">
+        <video id="mainVideo" preload="metadata"></video>
+
+        <!-- HUD overlays -->
+        <div class="v-hud" id="vHud">
+          <div class="reticle tl"></div>
+          <div class="reticle tr"></div>
+          <div class="reticle bl"></div>
+          <div class="reticle br"></div>
+          <div class="crosshair"><div class="crosshair-dot"></div></div>
+          <div class="v-scanline"></div>
+          <div class="v-readout top-left" id="vTL">SYS // ACTIVE<br>FEED: DIRECT</div>
+          <div class="v-readout top-right" id="vTR">REC ●<br>CH-01</div>
+          <div class="v-readout bot-left" id="vBL">LAT: 35.6762° N<br>LON: 139.6503° E</div>
+          <div class="v-readout bot-right" id="vBR">00:00:00<br>FRAME: 0000</div>
+        </div>
+
+        <!-- Upload Zone -->
+        <input type="file" id="fileInput" accept="video/*" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <div class="upload-reticle">
+            <div class="upload-reticle-inner">
+              <span class="upload-arrow">▲</span>
+            </div>
+          </div>
+          <div class="upload-title">LOAD MEDIA</div>
+          <div class="upload-sub">DRAG FILE OR CLICK TO SELECT</div>
+          <div class="upload-btn">[ INITIALIZE FEED ]</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Playback Bar -->
+    <div class="playback-bar">
+      <button class="pb-btn" id="playBtn" onclick="togglePlay()">▶</button>
+      <button class="pb-btn" onclick="skipBack()">⏮</button>
+      <div class="seek-wrap">
+        <div class="seek-label">TIMELINE // <span id="seekLabel">STANDBY</span></div>
+        <div style="position:relative">
+          <div class="seek-track-fill" id="seekFill" style="width:0%"></div>
+          <input type="range" class="seek-bar" id="seekBar" value="0" min="0" max="100" step="0.01" oninput="seekVideo(this.value)">
+        </div>
+      </div>
+      <button class="pb-btn" onclick="skipFwd()">⏭</button>
+      <div class="vol-wrap">
+        <span class="vol-icon" onclick="toggleMute()">🔊</span>
+        <input type="range" class="vol-bar" id="volBar" value="80" min="0" max="100" oninput="setVol(this.value)">
+      </div>
+      <div class="pb-time" id="pbTime">00:00 / 00:00</div>
+      <div class="pb-live"><div class="live-dot"></div>FEED</div>
+    </div>
+
+    <!-- Code Execution Panel -->
+    <div class="panel code-exec-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">CODE EXEC</span>
+        <span class="panel-tag" id="codeModuleTag">MODULE: NEXUS_CORE</span>
+      </div>
+      <div class="code-exec-body">
+        <div class="code-exec-toolbar">
+          <div class="code-exec-dot" style="background:#ff2244"></div>
+          <div class="code-exec-dot" style="background:#ff6a00"></div>
+          <div class="code-exec-dot" style="background:#00ff88"></div>
+          <span class="code-exec-filename" id="codeFilename">nexus_core.py</span>
+          <span class="code-exec-run-status running" id="codeStatus">● RUNNING</span>
+        </div>
+        <div class="code-output" id="codeOutput"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COL -->
+  <div class="right-col">
+
+    <!-- Spectrum Analyzer -->
+    <div class="panel spectrum-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">SPECTRUM</span>
+        <span class="panel-tag">FFT LIVE</span>
+      </div>
+      <div class="spectrum-body">
+        <canvas class="spectrum-canvas" id="specCanvas" height="70"></canvas>
+      </div>
+    </div>
+
+    <!-- System Status Bars -->
+    <div class="panel status-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">SYSTEM</span>
+        <span class="panel-tag">D4 // CORE</span>
+      </div>
+      <div class="status-body">
+        <div class="status-row">
+          <span class="status-key">CPU</span>
+          <div class="status-bar-wrap"><div class="status-bar-fill" id="cpuBar" style="width:72%;background:linear-gradient(90deg,var(--cyan),var(--green))"></div></div>
+          <span class="status-val" id="cpuVal" style="color:var(--cyan)">72%</span>
+        </div>
+        <div class="status-row">
+          <span class="status-key">MEM</span>
+          <div class="status-bar-wrap"><div class="status-bar-fill" id="memBar" style="width:58%;background:linear-gradient(90deg,var(--cyan),var(--cyan-dim))"></div></div>
+          <span class="status-val" id="memVal" style="color:var(--cyan)">58%</span>
+        </div>
+        <div class="status-row">
+          <span class="status-key">NET</span>
+          <div class="status-bar-wrap"><div class="status-bar-fill" id="netBar" style="width:81%;background:linear-gradient(90deg,var(--orange),var(--red))"></div></div>
+          <span class="status-val" id="netVal" style="color:var(--orange)">81%</span>
+        </div>
+        <div class="status-row">
+          <span class="status-key">DSK</span>
+          <div class="status-bar-wrap"><div class="status-bar-fill" id="dskBar" style="width:43%;background:linear-gradient(90deg,var(--green),var(--green-dim))"></div></div>
+          <span class="status-val" id="dskVal" style="color:var(--green)">43%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Circular Gauges -->
+    <div class="panel gauges-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">GAUGES</span>
+        <span class="panel-tag">GAT-621</span>
+      </div>
+      <div class="gauges-body">
+        <div class="gauge-wrap">
+          <canvas class="gauge-canvas" id="g1" width="80" height="80"></canvas>
+          <div class="gauge-label">ALPHA</div>
+          <div class="gauge-value" id="g1v">96</div>
+        </div>
+        <div class="gauge-wrap">
+          <canvas class="gauge-canvas" id="g2" width="80" height="80"></canvas>
+          <div class="gauge-label">BETA</div>
+          <div class="gauge-value" id="g2v" style="color:var(--orange);text-shadow:0 0 8px var(--orange)">78</div>
+        </div>
+        <div class="gauge-wrap">
+          <canvas class="gauge-canvas" id="g3" width="80" height="80"></canvas>
+          <div class="gauge-label">GAMMA</div>
+          <div class="gauge-value" id="g3v">91</div>
+        </div>
+        <div class="gauge-wrap">
+          <canvas class="gauge-canvas" id="g4" width="80" height="80"></canvas>
+          <div class="gauge-label">DELTA</div>
+          <div class="gauge-value" id="g4v" style="color:var(--red);text-shadow:0 0 8px var(--red)">34</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Log -->
+    <div class="panel log-panel">
+      <div class="c tl"></div><div class="c tr"></div><div class="c bl"></div><div class="c br"></div>
+      <div class="panel-header">
+        <span class="panel-title">SYS LOG</span>
+        <span class="panel-tag">STREAM</span>
+      </div>
+      <div class="log-body" id="logBody"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const t = now.toTimeString().split(' ')[0];
+  const d = now.toDateString().toUpperCase();
+  document.getElementById('sysTime').textContent = t;
+  document.getElementById('sysDate').textContent = d;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════
+//  SIGNAL WAVE (animated sine)
+// ═══════════════════════════════════════════
+const sigCanvas = document.getElementById('signalCanvas');
+const sigCtx = sigCanvas.getContext('2d');
+let sigOffset = 0;
+let sigData = Array(100).fill(0.5);
+
+function drawSignal() {
+  const W = sigCanvas.offsetWidth; const H = 60;
+  sigCanvas.width = W;
+  sigCtx.clearRect(0, 0, W, H);
+
+  // Update data
+  sigData.shift();
+  sigData.push(0.5 + 0.3 * Math.sin(sigOffset * 0.15) + 0.15 * Math.sin(sigOffset * 0.4) + (Math.random() - 0.5) * 0.05);
+  sigOffset++;
+
+  // Grid lines
+  sigCtx.strokeStyle = 'rgba(0,60,80,0.4)';
+  sigCtx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    sigCtx.beginPath();
+    sigCtx.moveTo(0, (i / 4) * H);
+    sigCtx.lineTo(W, (i / 4) * H);
+    sigCtx.stroke();
+  }
+
+  // Fill gradient
+  const grad = sigCtx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(0,245,255,0.3)');
+  grad.addColorStop(1, 'rgba(0,245,255,0)');
+  sigCtx.beginPath();
+  sigCtx.moveTo(0, H);
+  sigData.forEach((v, i) => {
+    sigCtx.lineTo((i / (sigData.length - 1)) * W, (1 - v) * H);
+  });
+  sigCtx.lineTo(W, H);
+  sigCtx.closePath();
+  sigCtx.fillStyle = grad;
+  sigCtx.fill();
+
+  // Line
+  sigCtx.beginPath();
+  sigData.forEach((v, i) => {
+    const x = (i / (sigData.length - 1)) * W;
+    const y = (1 - v) * H;
+    i === 0 ? sigCtx.moveTo(x, y) : sigCtx.lineTo(x, y);
+  });
+  sigCtx.strokeStyle = '#00f5ff';
+  sigCtx.lineWidth = 1.5;
+  sigCtx.shadowBlur = 6;
+  sigCtx.shadowColor = '#00f5ff';
+  sigCtx.stroke();
+  sigCtx.shadowBlur = 0;
+}
+
+// ═══════════════════════════════════════════
+//  SPECTRUM ANALYZER
+// ═══════════════════════════════════════════
+const specCanvas = document.getElementById('specCanvas');
+const specCtx = specCanvas.getContext('2d');
+let specBars = Array(28).fill(0).map(() => Math.random() * 0.6 + 0.1);
+let specPeaks = [...specBars];
+
+function drawSpectrum() {
+  const W = specCanvas.offsetWidth; const H = 70;
+  specCanvas.width = W;
+  specCtx.clearRect(0, 0, W, H);
+
+  // Update bars
+  specBars = specBars.map((v, i) => {
+    const target = Math.random() * 0.8 + 0.05 + 0.3 * Math.sin(Date.now() * 0.002 + i * 0.5);
+    return v + (target - v) * 0.15;
+  });
+  specPeaks = specPeaks.map((p, i) => {
+    if (specBars[i] > p) return specBars[i];
+    return p - 0.005;
+  });
+
+  const bW = W / specBars.length;
+  specBars.forEach((v, i) => {
+    const x = i * bW + 1;
+    const h = v * (H - 6);
+    const y = H - h;
+    const grad = specCtx.createLinearGradient(0, y, 0, H);
+    const hue = v > 0.7 ? '#ff2244' : v > 0.5 ? '#ff6a00' : '#00f5ff';
+    grad.addColorStop(0, hue);
+    grad.addColorStop(1, 'rgba(0,20,30,0.3)');
+    specCtx.fillStyle = grad;
+    specCtx.fillRect(x, y, bW - 2, h);
+    // peak
+    specCtx.fillStyle = '#00f5ff';
+    specCtx.fillRect(x, H - specPeaks[i] * (H - 6) - 2, bW - 2, 1);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  RADAR
+// ═══════════════════════════════════════════
+const radarCanvas = document.getElementById('radarCanvas');
+const radarCtx = radarCanvas.getContext('2d');
+let radarAngle = 0;
+const radarBlips = [
+  { a: 0.8, r: 0.45 }, { a: 2.1, r: 0.7 },
+  { a: 3.9, r: 0.3 }, { a: 5.2, r: 0.6 },
+  { a: 1.3, r: 0.85 }
+];
+const radarTrails = new Map();
+
+function drawRadar() {
+  const W = 160, H = 160, cx = W / 2, cy = H / 2, R = 74;
+  radarCtx.clearRect(0, 0, W, H);
+
+  // Background circles
+  radarCtx.strokeStyle = 'rgba(0,70,90,0.5)';
+  radarCtx.lineWidth = 0.5;
+  [0.25, 0.5, 0.75, 1].forEach(f => {
+    radarCtx.beginPath();
+    radarCtx.arc(cx, cy, R * f, 0, Math.PI * 2);
+    radarCtx.stroke();
+  });
+
+  // Cross lines
+  radarCtx.strokeStyle = 'rgba(0,60,80,0.4)';
+  radarCtx.lineWidth = 0.5;
+  [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4].forEach(a => {
+    radarCtx.beginPath();
+    radarCtx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    radarCtx.lineTo(cx - Math.cos(a) * R, cy - Math.sin(a) * R);
+    radarCtx.stroke();
+  });
+
+  // Sweep gradient
+  radarCtx.save();
+  radarCtx.translate(cx, cy);
+  radarCtx.rotate(radarAngle);
+  const sweep = radarCtx.createConicalGradient ? radarCtx.createConicalGradient(0, 0, 0) : null;
+
+  // Manual sweep arc
+  const sweepGrad = radarCtx.createRadialGradient(0, 0, 0, 0, 0, R);
+  sweepGrad.addColorStop(0, 'rgba(0,245,255,0.15)');
+  sweepGrad.addColorStop(1, 'rgba(0,245,255,0)');
+  radarCtx.beginPath();
+  radarCtx.moveTo(0, 0);
+  radarCtx.arc(0, 0, R, -Math.PI * 0.15, 0);
+  radarCtx.closePath();
+  radarCtx.fillStyle = sweepGrad;
+  radarCtx.fill();
+
+  // Sweep line
+  radarCtx.beginPath();
+  radarCtx.moveTo(0, 0);
+  radarCtx.lineTo(R, 0);
+  radarCtx.strokeStyle = 'rgba(0,245,255,0.8)';
+  radarCtx.lineWidth = 1.5;
+  radarCtx.shadowBlur = 6;
+  radarCtx.shadowColor = '#00f5ff';
+  radarCtx.stroke();
+  radarCtx.shadowBlur = 0;
+  radarCtx.restore();
+
+  // Blips
+  radarBlips.forEach(b => {
+    const dx = cx + Math.cos(b.a) * b.r * R;
+    const dy = cy + Math.sin(b.a) * b.r * R;
+    const diff = ((b.a - radarAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const alpha = diff < Math.PI * 2 ? Math.max(0, 1 - diff / (Math.PI * 2)) : 0;
+    radarCtx.beginPath();
+    radarCtx.arc(dx, dy, 3, 0, Math.PI * 2);
+    radarCtx.fillStyle = `rgba(0,245,255,${alpha})`;
+    radarCtx.shadowBlur = 8;
+    radarCtx.shadowColor = '#00f5ff';
+    radarCtx.fill();
+    radarCtx.shadowBlur = 0;
+  });
+
+  // Border
+  radarCtx.beginPath();
+  radarCtx.arc(cx, cy, R, 0, Math.PI * 2);
+  radarCtx.strokeStyle = 'rgba(0,100,140,0.6)';
+  radarCtx.lineWidth = 1;
+  radarCtx.stroke();
+
+  radarAngle += 0.025;
+  if (radarAngle > Math.PI * 2) radarAngle -= Math.PI * 2;
+}
+
+// ═══════════════════════════════════════════
+//  CIRCULAR GAUGES
+// ═══════════════════════════════════════════
+const gaugeData = [
+  { id: 'g1', vId: 'g1v', val: 96, color: '#00f5ff', target: 96 },
+  { id: 'g2', vId: 'g2v', val: 78, color: '#ff6a00', target: 78 },
+  { id: 'g3', vId: 'g3v', val: 91, color: '#00f5ff', target: 91 },
+  { id: 'g4', vId: 'g4v', val: 34, color: '#ff2244', target: 34 }
+];
+
+function drawGauge(g) {
+  const canvas = document.getElementById(g.id);
+  const ctx = canvas.getContext('2d');
+  const W = 80, H = 80, cx = 40, cy = 40, R = 32;
+  ctx.clearRect(0, 0, W, H);
+
+  // bg arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0.75 * Math.PI, 0.25 * Math.PI);
+  ctx.strokeStyle = 'rgba(0,40,60,0.8)';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // value arc
+  const pct = g.val / 100;
+  const start = 0.75 * Math.PI;
+  const end = start + pct * 1.5 * Math.PI;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, start, end);
+  ctx.strokeStyle = g.color;
+  ctx.lineWidth = 5;
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = g.color;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // tick marks
+  for (let i = 0; i <= 10; i++) {
+    const a = 0.75 * Math.PI + (i / 10) * 1.5 * Math.PI;
+    const inner = i % 5 === 0 ? R - 10 : R - 7;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (R + 2), cy + Math.sin(a) * (R + 2));
+    ctx.lineTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(0,245,255,0.4)' : 'rgba(0,100,140,0.3)';
+    ctx.lineWidth = i % 5 === 0 ? 1.5 : 0.5;
+    ctx.stroke();
+  }
+}
+
+function updateGauges() {
+  gaugeData.forEach(g => {
+    g.val = Math.max(0, Math.min(100, g.val + (Math.random() - 0.5) * 3));
+    document.getElementById(g.vId).textContent = Math.round(g.val);
+    drawGauge(g);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  SYSTEM STATUS BARS
+// ═══════════════════════════════════════════
+const sysMetrics = {
+  cpu: { bar: 'cpuBar', val: 'cpuVal', v: 72 },
+  mem: { bar: 'memBar', val: 'memVal', v: 58 },
+  net: { bar: 'netBar', val: 'netVal', v: 81 },
+  dsk: { bar: 'dskBar', val: 'dskVal', v: 43 }
+};
+
+function updateSystem() {
+  Object.values(sysMetrics).forEach(m => {
+    m.v = Math.max(5, Math.min(99, m.v + (Math.random() - 0.5) * 4));
+    const pct = Math.round(m.v);
+    document.getElementById(m.bar).style.width = pct + '%';
+    document.getElementById(m.val).textContent = pct + '%';
+  });
+}
+
+// ═══════════════════════════════════════════
+//  THREAT LEVEL
+// ═══════════════════════════════════════════
+let threatVal = 47;
+const threatStates = [
+  { max: 30, tag: 'NOMINAL', color: '#00ff88', sub: '▲ MONITORING ACTIVE' },
+  { max: 60, tag: 'ELEVATED', color: '#00f5ff', sub: '⚠ TRACKING ANOMALY' },
+  { max: 80, tag: 'HIGH', color: '#ff6a00', sub: '⚡ ALERT PROTOCOL ENGAGED' },
+  { max: 100, tag: 'CRITICAL', color: '#ff2244', sub: '☠ CRITICAL — RESPONSE REQUIRED' }
+];
+
+function updateThreat() {
+  threatVal = Math.max(0, Math.min(100, threatVal + (Math.random() - 0.5) * 5));
+  const v = Math.round(threatVal);
+  const state = threatStates.find(s => v <= s.max) || threatStates[3];
+  document.getElementById('threatVal').textContent = v;
+  document.getElementById('threatVal').style.color = state.color;
+  document.getElementById('threatVal').style.textShadow = `0 0 30px ${state.color}`;
+  document.getElementById('threatTag').textContent = state.tag;
+  document.getElementById('threatBar').style.width = v + '%';
+  document.getElementById('threatBar').style.background =
+    `linear-gradient(90deg, ${state.color}, ${state.color}88)`;
+  document.getElementById('threatSub').textContent = state.sub;
+}
+
+// ═══════════════════════════════════════════
+//  METRICS FLICKER
+// ═══════════════════════════════════════════
+function updateMetrics() {
+  const vals = [
+    { id: 'm1', min: 80, max: 99 },
+    { id: 'm2', min: 55, max: 75 },
+    { id: 'm3', min: 85, max: 99 },
+    { id: 'm4', min: 0.1, max: 0.9, dec: 2 }
+  ];
+  vals.forEach(v => {
+    const rand = Math.random() * (v.max - v.min) + v.min;
+    document.getElementById(v.id).textContent = v.dec ? rand.toFixed(v.dec) : Math.round(rand);
+  });
+}
+
+// ═══════════════════════════════════════════
+//  SYSTEM LOG
+// ═══════════════════════════════════════════
+const logMessages = [
+  ['ok',   'CORE HANDSHAKE COMPLETE'],
+  ['info', 'FEED STREAM INITIALIZED'],
+  ['warn', 'PACKET LOSS DETECTED: 0.3%'],
+  ['info', 'NODE D4 SYNC — OK'],
+  ['ok',   'ENCRYPTION LAYER ACTIVE'],
+  ['warn', 'LATENCY SPIKE: 140ms'],
+  ['info', 'RADAR SWEEP CYCLE 7'],
+  ['err',  'SECTOR 4 TIMEOUT — RETRY'],
+  ['ok',   'SECTOR 4 RESTORED'],
+  ['info', 'SIGNAL CH 4.7GHz LOCKED'],
+  ['warn', 'CPU TEMP: 78°C'],
+  ['ok',   'THREAT LEVEL UPDATED'],
+  ['info', 'BANDWIDTH: 9.2 GB/s'],
+  ['err',  'AUTH TOKEN EXPIRING'],
+  ['ok',   'TOKEN REFRESHED'],
+  ['info', 'GAT-621 CALIBRATION OK'],
+  ['warn', 'NET LOAD > 80%'],
+  ['ok',   'MEMORY DEFRAG COMPLETE'],
+];
+let logIdx = 0;
+
+function addLog() {
+  const body = document.getElementById('logBody');
+  const msg = logMessages[logIdx % logMessages.length];
+  logIdx++;
+  const line = document.createElement('div');
+  line.className = `log-line ${msg[0]}`;
+  const ts = new Date().toTimeString().split(' ')[0];
+  line.textContent = `[${ts}] ${msg[1]}`;
+  body.appendChild(line);
+  while (body.children.length > 30) body.removeChild(body.firstChild);
+  body.scrollTop = body.scrollHeight;
+}
+
+// ═══════════════════════════════════════════
+//  VIDEO HUD READOUTS
+// ═══════════════════════════════════════════
+let frameCount = 0;
+function updateVideoHUD() {
+  frameCount++;
+  const ts = new Date().toTimeString().split(' ')[0];
+  document.getElementById('vBR').innerHTML =
+    `${ts}<br>FRAME: ${String(frameCount).padStart(4,'0')}`;
+}
+
+// ═══════════════════════════════════════════
+//  VIDEO CONTROLS
+// ═══════════════════════════════════════════
+const video = document.getElementById('mainVideo');
+const seekBar = document.getElementById('seekBar');
+const seekFill = document.getElementById('seekFill');
+const pbTime = document.getElementById('pbTime');
+const playBtn = document.getElementById('playBtn');
+const volBar = document.getElementById('volBar');
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+
+video.volume = 0.8;
+
+function fmt(s) {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  loadVideo(f);
+});
+
+function loadVideo(f) {
+  video.src = URL.createObjectURL(f);
+  uploadZone.classList.add('hidden');
+  video.load();
+  video.play().then(() => {
+    playBtn.textContent = '⏸';
+  }).catch(() => {
+    playBtn.textContent = '▶';
+  });
+  document.getElementById('seekLabel').textContent = 'ACTIVE';
+  addLog('ok', 'FEED LOADED: ' + f.name.toUpperCase());
+}
+
+// Drag and drop
+const vPanel = document.getElementById('videoPanel');
+vPanel.addEventListener('dragover', e => { e.preventDefault(); vPanel.classList.add('drag-over'); });
+vPanel.addEventListener('dragleave', () => vPanel.classList.remove('drag-over'));
+vPanel.addEventListener('drop', e => {
+  e.preventDefault();
+  vPanel.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) loadVideo(f);
+});
+
+video.addEventListener('timeupdate', () => {
+  if (!video.duration) return;
+  const pct = (video.currentTime / video.duration) * 100;
+  seekBar.value = pct;
+  seekFill.style.width = pct + '%';
+  pbTime.textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
+});
+
+video.addEventListener('ended', () => { playBtn.textContent = '▶'; });
+
+function togglePlay() {
+  if (video.paused) { video.play(); playBtn.textContent = '⏸'; }
+  else { video.pause(); playBtn.textContent = '▶'; }
+}
+
+function seekVideo(v) {
+  if (video.duration) {
+    video.currentTime = (v / 100) * video.duration;
+    seekFill.style.width = v + '%';
+  }
+}
+
+function skipBack() { video.currentTime = Math.max(0, video.currentTime - 10); }
+function skipFwd()  { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); }
+
+function setVol(v) { video.volume = v / 100; }
+
+function toggleMute() {
+  video.muted = !video.muted;
+  document.querySelector('.vol-icon').textContent = video.muted ? '🔇' : '🔊';
+}
+
+// ═══════════════════════════════════════════
+//  MAIN ANIMATION LOOP
+// ═══════════════════════════════════════════
+let frame = 0;
+function animate() {
+  drawSignal();
+  drawSpectrum();
+  drawRadar();
+  updateVideoHUD();
+  frame++;
+  if (frame % 30 === 0) updateThreat();
+  if (frame % 45 === 0) updateSystem();
+  if (frame % 20 === 0) updateMetrics();
+  if (frame % 60 === 0) { updateGauges(); }
+  else { gaugeData.forEach(drawGauge); }
+  if (frame % 90 === 0) addLog();
+  requestAnimationFrame(animate);
+}
+
+// ═══════════════════════════════════════════
+//  CODE RUNNER
+// ═══════════════════════════════════════════
+const codeScripts = [
+  // Script A: nexus_core.py
+  {
+    file: 'nexus_core.py',
+    module: 'MODULE: NEXUS_CORE',
+    lines: [
+      { cls: 'cmt',  text: '# NEXUS Core Runtime v4.7 — Initializing...' },
+      { cls: 'kw',   text: 'import nexus, threading, asyncio' },
+      { cls: 'kw',   text: 'from nexus.scan import ThreatEngine, RadarSweep' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'class NexusCore:' },
+      { cls: 'kw',   text: '    def __init__(self):' },
+      { cls: 'dim',  text: '        self.threat_lvl = 47' },
+      { cls: 'dim',  text: '        self.nodes      = []' },
+      { cls: 'dim',  text: '        self.radar      = RadarSweep(freq=4.7)' },
+      { cls: 'kw',   text: '    async def scan(self, sector):' },
+      { cls: 'fn',   text: '        result = await self.radar.sweep(sector)' },
+      { cls: 'kw',   text: '        if result.threat > 60:' },
+      { cls: 'str',  text: '            self.alert("HIGH THREAT DETECTED")' },
+      { cls: 'kw',   text: '        return result' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'core = NexusCore()' },
+      { cls: 'out',  text: '>>> Initializing ThreatEngine...' },
+      { cls: 'out',  text: '>>> Nodes discovered: 12' },
+      { cls: 'out',  text: '>>> Radar sweep: ACTIVE' },
+      { cls: 'cyan', text: '>>> Scanning sector D4...' },
+      { cls: 'out',  text: '>>> Sector D4: CLEAR (threat=23)' },
+      { cls: 'cyan', text: '>>> Scanning sector D7...' },
+      { cls: 'err',  text: '>>> WARNING: Anomaly in sector D7 (threat=81)' },
+      { cls: 'fn',   text: 'core.nodes.append(Node("D7", status="ALERT"))' },
+      { cls: 'out',  text: '>>> Node D7 flagged — escalating...' },
+      { cls: 'kw',   text: 'await core.scan("D9")' },
+      { cls: 'out',  text: '>>> Sector D9: CLEAR (threat=14)' },
+      { cls: 'out',  text: '>>> Sweep complete. 1/3 sectors elevated.' },
+      { cls: 'cyan', text: '>>> Restarting loop in 3s...' },
+    ]
+  },
+  // Script B: signal_proc.py
+  {
+    file: 'signal_proc.py',
+    module: 'MODULE: SIGNAL_PROC',
+    lines: [
+      { cls: 'cmt',  text: '# Signal Processor — FFT Pipeline v2.1' },
+      { cls: 'kw',   text: 'import numpy as np' },
+      { cls: 'kw',   text: 'from scipy.fft import fft, fftfreq' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'def process_feed(signal, sr=44100):' },
+      { cls: 'dim',  text: '    N   = len(signal)' },
+      { cls: 'dim',  text: '    yf  = fft(signal)' },
+      { cls: 'dim',  text: '    xf  = fftfreq(N, 1/sr)' },
+      { cls: 'kw',   text: '    peak = xf[np.argmax(np.abs(yf))]' },
+      { cls: 'kw',   text: '    return peak, np.abs(yf)' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'feed = load_channel("CH-01")' },
+      { cls: 'out',  text: '>>> Feed loaded: 2048 samples @ 44.1kHz' },
+      { cls: 'fn',   text: 'peak, spectrum = process_feed(feed)' },
+      { cls: 'out',  text: '>>> Peak frequency: 4700.3 Hz' },
+      { cls: 'out',  text: '>>> SNR: 38.4 dB' },
+      { cls: 'kw',   text: 'if peak > 4000:' },
+      { cls: 'str',  text: '    flag_anomaly(peak, level="HIGH")' },
+      { cls: 'err',  text: '>>> ANOMALY FLAGGED: 4700.3 Hz above threshold' },
+      { cls: 'fn',   text: 'apply_filter(spectrum, cutoff=3500)' },
+      { cls: 'out',  text: '>>> Bandpass filter applied' },
+      { cls: 'out',  text: '>>> Reprocessing...' },
+      { cls: 'out',  text: '>>> SNR post-filter: 52.1 dB — NOMINAL' },
+      { cls: 'cyan', text: '>>> Pipeline complete. Looping...' },
+    ]
+  },
+  // Script C: data_sync.js
+  {
+    file: 'data_sync.js',
+    module: 'MODULE: DATA_SYNC',
+    lines: [
+      { cls: 'cmt',  text: '// DataSync Engine — Real-time relay v3.0' },
+      { cls: 'kw',   text: 'const { NodeLink, Encrypt } = require("nexus-rt");' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'async function syncNodes(nodeList) {' },
+      { cls: 'kw',   text: '  for (const node of nodeList) {' },
+      { cls: 'dim',  text: '    const conn = await NodeLink.connect(node.ip);' },
+      { cls: 'dim',  text: '    const key  = Encrypt.deriveKey(node.id);' },
+      { cls: 'kw',   text: '    if (!conn.ok) { throw new Error("TIMEOUT"); }' },
+      { cls: 'fn',   text: '    await conn.push(node.payload, { key });' },
+      { cls: 'dim',  text: '  }' },
+      { cls: 'dim',  text: '}' },
+      { cls: 'dim',  text: '' },
+      { cls: 'fn',   text: 'const nodes = await fetchActiveNodes();' },
+      { cls: 'out',  text: '>>> Active nodes: [D4, D6, D8, D9]' },
+      { cls: 'cyan', text: '>>> Connecting to D4...' },
+      { cls: 'out',  text: '>>> D4 — OK (12ms latency)' },
+      { cls: 'cyan', text: '>>> Connecting to D6...' },
+      { cls: 'out',  text: '>>> D6 — OK (9ms latency)' },
+      { cls: 'cyan', text: '>>> Connecting to D8...' },
+      { cls: 'err',  text: '>>> D8 — TIMEOUT. Retrying...' },
+      { cls: 'out',  text: '>>> D8 — OK (231ms latency, degraded)' },
+      { cls: 'cyan', text: '>>> Connecting to D9...' },
+      { cls: 'out',  text: '>>> D9 — OK (7ms latency)' },
+      { cls: 'num',  text: 'const syncRate = nodes.reduce((a,n)=>a+n.rate,0)/nodes.length;' },
+      { cls: 'out',  text: '>>> Avg sync rate: 9.2 GB/s' },
+      { cls: 'out',  text: '>>> All nodes synced. Next cycle: 3s' },
+    ]
+  }
+];
+
+let codeScriptIdx = 0;
+let codeLineIdx = 0;
+let codeTyping = false;
+let codeQueue = [];
+let codeTypingTimer = null;
+
+function getNextScript() {
+  const s = codeScripts[codeScriptIdx % codeScripts.length];
+  codeScriptIdx++;
+  return s;
+}
+
+function startCodeScript() {
+  const script = getNextScript();
+  document.getElementById('codeFilename').textContent = script.file;
+  document.getElementById('codeModuleTag').textContent = script.module;
+  document.getElementById('codeStatus').textContent = '● RUNNING';
+  document.getElementById('codeStatus').className = 'code-exec-run-status running';
+  codeQueue = [...script.lines];
+  codeLineIdx = 0;
+  typeNextLine();
+}
+
+function typeNextLine() {
+  const output = document.getElementById('codeOutput');
+
+  // Remove blinking cursor from last line
+  const prevCursor = output.querySelector('.code-cursor');
+  if (prevCursor) prevCursor.remove();
+
+  if (codeQueue.length === 0) {
+    // Done with this script
+    document.getElementById('codeStatus').textContent = '◼ DONE';
+    document.getElementById('codeStatus').className = 'code-exec-run-status idle';
+    setTimeout(startCodeScript, 2200);
+    return;
+  }
+
+  const item = codeQueue.shift();
+  const lineEl = document.createElement('div');
+  lineEl.className = `code-line-out ${item.cls}`;
+
+  // Empty lines get a small spacer
+  if (item.text === '') {
+    lineEl.innerHTML = '&nbsp;';
+    output.appendChild(lineEl);
+    while (output.children.length > 40) output.removeChild(output.firstChild);
+    output.scrollTop = output.scrollHeight;
+    const delay = 80;
+    codeTypingTimer = setTimeout(typeNextLine, delay);
+    return;
+  }
+
+  // Type out character by character
+  let charIdx = 0;
+  const fullText = item.text;
+
+  function typeChar() {
+    lineEl.textContent = fullText.slice(0, charIdx + 1);
+
+    // add cursor at end
+    const cursor = document.createElement('span');
+    cursor.className = 'code-cursor';
+    lineEl.appendChild(cursor);
+
+    charIdx++;
+    if (charIdx < fullText.length) {
+      // Vary typing speed: faster for code, slower for output lines
+      const base = item.cls === 'out' || item.cls === 'err' || item.cls === 'cyan' ? 18 : 25;
+      const jitter = Math.random() * 20;
+      setTimeout(typeChar, base + jitter);
+    } else {
+      // Line complete — pause then next line
+      cursor.remove();
+      lineEl.textContent = fullText;
+      output.scrollTop = output.scrollHeight;
+      const pause = item.cls === 'out' || item.cls === 'err' ? 300 : 180;
+      codeTypingTimer = setTimeout(typeNextLine, pause + Math.random() * 200);
+    }
+  }
+
+  output.appendChild(lineEl);
+  while (output.children.length > 40) output.removeChild(output.firstChild);
+  output.scrollTop = output.scrollHeight;
+  typeChar();
+}
+
+// Init
+updateGauges();
+addLog();
+startCodeScript();
+animate();
+</script>
+</body>
+</html>
